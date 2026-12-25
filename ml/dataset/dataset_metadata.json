@@ -1,0 +1,41 @@
+{
+  "dataset": "avengers-rush-doom-companion",
+  "version": 1,
+  "seed": 42,
+  "samples": 6000,
+  "featureNames": [
+    "shield_active",
+    "vulnerability_remaining",
+    "player_health",
+    "player_attacking",
+    "player_near_doom",
+    "companion_energy",
+    "companion_ready",
+    "doom_health",
+    "doom_charging_attack",
+    "incoming_projectile_threat",
+    "teammate_combo_opportunity",
+    "time_remaining"
+  ],
+  "actionNames": [
+    "ATTACK",
+    "DEFEND",
+    "INTERRUPT",
+    "EVADE",
+    "TEAM_COMBO"
+  ],
+  "labelCounts": {
+    "ATTACK": 1178,
+    "DEFEND": 1634,
+    "INTERRUPT": 1904,
+    "EVADE": 597,
+    "TEAM_COMBO": 687
+  },
+  "policyThresholds": {
+    "minEnergyInterrupt": 0.25,
+    "minEnergyCombo": 0.3,
+    "minEnergyDefend": 0.12,
+    "minEnergyEvade": 0.12,
+    "minEnergyAttack": 0.1
+  }
+}

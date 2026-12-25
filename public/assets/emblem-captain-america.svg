@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Captain America emblem">
+  <defs>
+    <radialGradient id="caBg" cx="50%" cy="34%" r="76%">
+      <stop offset="0" stop-color="#22427f"/>
+      <stop offset="0.68" stop-color="#0b1735"/>
+      <stop offset="1" stop-color="#050915"/>
+    </radialGradient>
+    <linearGradient id="caRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6a66"/>
+      <stop offset="0.55" stop-color="#cf333d"/>
+      <stop offset="1" stop-color="#8b1826"/>
+    </linearGradient>
+    <linearGradient id="caBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5f8eea"/>
+      <stop offset="1" stop-color="#1c3f91"/>
+    </linearGradient>
+    <filter id="caGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="128" cy="128" r="120" fill="url(#caBg)" stroke="#d9ecff" stroke-width="5"/>
+  <circle cx="128" cy="128" r="109" fill="#0b1630" stroke="#7f9fe0" stroke-opacity="0.5" stroke-width="2.5"/>
+  <g filter="url(#caGlow)">
+    <circle cx="128" cy="128" r="94" fill="url(#caRed)" stroke="#340a12" stroke-width="5"/>
+    <circle cx="128" cy="128" r="78" fill="#eef2f6" stroke="#8f9bb0" stroke-width="3"/>
+    <circle cx="128" cy="128" r="64" fill="url(#caRed)" stroke="#7c1a24" stroke-width="3"/>
+    <circle cx="128" cy="128" r="49" fill="url(#caBlue)" stroke="#eef2f6" stroke-width="4"/>
+    <path d="m128 93 10.8 22 24.2 3.5-17.5 17 4.1 24-21.6-11.4-21.6 11.4 4.1-24-17.5-17 24.2-3.5Z" fill="#f8fbff" stroke="#16306c" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+  <path d="M44 74c14-26 38-44 66-50" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.vite/
+.venv/
+__pycache__/
+*.pyc
+ml/dataset/*.pkl
+ml/dataset/*.joblib
+test-results/
+playwright-report/
+blob-report/
+.DS_Store
+Thumbs.db

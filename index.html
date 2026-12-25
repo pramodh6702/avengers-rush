@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#040714" />
+    <meta
+      name="description"
+      content="AVENGERS RUSH — a five-minute browser superhero combat game with a locally trained MLP companion."
+    />
+    <title>AVENGERS RUSH</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%23070d22'/%3E%3Cpath%20fill='%23ffc857'%20fill-rule='evenodd'%20d='M32%209%2053%2055H42L38%2045H26L22%2055H11L32%209Zm0%2018-3%2010h6l-8-10Z'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body data-touch="false">
+    <div id="app" class="app-shell" data-screen="loading">
+      <main class="stage" aria-label="AVENGERS RUSH game stage">
+        <canvas
+          id="game-canvas"
+          class="stage__canvas"
+          width="1280"
+          height="720"
+          tabindex="-1"
+          role="img"
+          aria-label="AVENGERS RUSH battle arena"
+        >
+          Your browser does not support the Canvas API required to play AVENGERS RUSH.
+        </canvas>
+
+        <div class="stage__frame">
+          <!-- ============================= LOADING ============================= -->
+          <section id="boot-screen" class="screen boot-screen" aria-labelledby="boot-title">
+            <div class="boot-card">
+              <img class="boot-card__mark" src="./assets/emblem-rush.svg" alt="" width="76" height="76" />
+              <p class="eyebrow">Initializing combat systems</p>
+              <h1 id="boot-title" class="boot-card__title">Loading Avengers Rush</h1>
+              <div class="boot-loader" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <p id="boot-message" class="boot-card__message" role="status">
+                Loading the local MLP model…
+              </p>
+              <button id="boot-retry" class="primary-button" type="button" hidden>
+                Retry model load
+              </button>
+              <p id="boot-error-detail" class="boot-card__error" hidden></p>
+            </div>
+          </section>
+
+          <!-- ============================== TITLE ============================== -->
+          <section id="title-screen" class="screen title-screen" hidden aria-labelledby="game-title">
+            <div class="title-screen__topbar">
+              <p class="model-chip" id="model-status">
+                <span class="model-chip__dot" aria-hidden="true"></span>
+                <span data-model-text>Local MLP loading…</span>
+              </p>
+              <button
+                id="title-mute"
+                class="icon-button mute-button"
+                type="button"
+                aria-label="Mute audio"
+                aria-pressed="false"
+                title="Mute audio (M)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4 9.5h3.2L12 5.4v13.2l-4.8-4.1H4Z" fill="currentColor" />
+                  <path class="icon-sound-on" d="M15.2 8.6a4.7 4.7 0 0 1 0 6.8M17.8 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                  <path class="icon-sound-off" d="m15.5 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="title-screen__content">
+              <p class="eyebrow">Five encounters · Five minutes · One team</p>
+              <h1 id="game-title" class="title">
+                <span class="title__line">Avengers</span>
+                <span class="title__line title__line--accent">Rush</span>
+              </h1>
+              <p class="subtitle">
+                Four villains stand in your way. Fight them solo, then join A.R.C. — a locally
+                trained AI companion — to break Doctor Doom’s shield before time runs out.
+              </p>
+              <div class="title__actions">
+                <button id="start-game" class="start-button" type="button">
+                  <span>Start Game</span>
+                  <svg class="start-button__arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M5 12h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button id="open-controls" class="secondary-button" type="button">How to Play</button>
+              </div>
+              <ol class="title__lineup" aria-label="Encounter lineup">
+                <li><span>01</span>Loki</li>
+                <li><span>02</span>Ultron &amp; Drones</li>
+                <li><span>03</span>Ebony Maw</li>
+                <li><span>04</span>Thanos</li>
+                <li class="is-doom"><span>05</span>Doctor Doom <em>+ A.R.C.</em></li>
+              </ol>
+            </div>
+
+            <p class="title-screen__footer">
+              Runs entirely in your browser · no backend, no remote AI calls
+            </p>
+          </section>
+
+          <!-- ========================== INSTRUCTIONS ========================== -->
+          <section id="instructions-screen" class="screen instructions-screen" hidden aria-labelledby="instructions-title">
+            <div class="instructions-card">
+              <header class="instructions-card__head">
+                <div>
+                  <p class="eyebrow">Field manual</p>
+                  <h2 id="instructions-title" class="screen-title">How to Play</h2>
+                </div>
+                <button id="instructions-back" class="ghost-button" type="button">Back</button>
+              </header>
+
+              <div class="instructions-grid">
+                <section class="instructions-block">
+                  <h3>Controls</h3>
+                  <dl class="key-list">
+                    <div><dt><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move</dd></div>
+                    <div><dt><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd></dt><dd>Jump</dd></div>
+                    <div><dt><kbd>J</kbd></dt><dd>Basic attack — builds energy on hit</dd></div>
+                    <div><dt><kbd>K</kbd></dt><dd>Special attack — costs energy, hits hard</dd></div>
+                    <div><dt><kbd>L</kbd> / <kbd>Shift</kbd></dt><dd>Dodge — brief invulnerability, 6 energy</dd></div>
+                    <div><dt><kbd>S</kbd> / <kbd>↓</kbd></dt><dd>Hold to block frontal attacks</dd></div>
+                    <div><dt><kbd>Esc</kbd> / <kbd>P</kbd></dt><dd>Pause or resume</dd></div>
+                    <div><dt><kbd>M</kbd></dt><dd>Mute / unmute audio</dd></div>
+                  </dl>
+                </section>
+
+                <section class="instructions-block instructions-block--doom">
+                  <h3>Doctor Doom &amp; A.R.C.</h3>
+                  <p>Doom begins behind an impenetrable shield — your attacks only ping off it.</p>
+                  <p><strong>A.R.C.</strong> joins only for this final fight and reads 12 live battlefield features every decision. A locally trained <strong>12 → 24 → 12 → 5 MLP</strong> picks one action by highest probability.</p>
+                  <ul class="action-list">
+                    <li><strong>INTERRUPT</strong> — A.R.C. shatters the shield for <strong>5.5s</strong>. Strike Doom during this window.</li>
+                    <li><strong>TEAM_COMBO</strong> — arms a 3s window; your next hit on vulnerable Doom deals <strong>+24 bonus damage</strong>.</li>
+                    <li><strong>ATTACK</strong> — suppresses Doom's wind-up but never damages him.</li>
+                    <li><strong>DEFEND</strong> — halves incoming damage to you for 2.8s.</li>
+                    <li><strong>EVADE</strong> — intercepts enemy projectiles near the team for 0.85s.</li>
+                  </ul>
+                  <p class="controls-block__tip">If the shield returns, A.R.C. must independently choose INTERRUPT again. Neither fighter can win alone.</p>
+                </section>
+              </div>
+
+              <footer class="instructions-card__foot">
+                <span>Defeat all five villains before the timer hits 00:00.</span>
+                <span>Lose: your hero falls or time expires.</span>
+              </footer>
+            </div>
+          </section>
+
+          <!-- ========================== CHARACTER SELECT ========================== -->
+          <section id="select-screen" class="screen select-screen" hidden aria-labelledby="select-title">
+            <header class="select__header">
+              <div>
+                <p class="eyebrow">Assemble your run</p>
+                <h2 id="select-title" class="screen-title">Choose Your Hero</h2>
+              </div>
+              <button id="select-back" class="ghost-button" type="button">Back</button>
+            </header>
+
+            <div id="hero-grid" class="hero-grid" role="radiogroup" aria-label="Playable heroes"></div>
+
+            <footer class="select__footer">
+              <p id="select-summary" class="select__summary"></p>
+              <button id="begin-run" class="start-button" type="button">
+                <span>Begin Run</span>
+                <svg class="start-button__arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                  <path d="M5 12h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </footer>
+          </section>
+
+          <!-- ================================ HUD ================================ -->
+          <div id="hud" class="hud" hidden>
+            <div class="hud__top">
+              <section class="hud-card hud-hero" aria-label="Hero status">
+                <img id="hud-hero-emblem" class="hud-hero__emblem" src="./assets/emblem-iron-man.svg" alt="" width="56" height="56" />
+                <div class="hud-hero__body">
+                  <div class="hud-hero__name-row">
+                    <strong id="hud-hero-name">Iron Man</strong>
+                    <span id="hud-hero-alias" class="hud-hero__alias">The Armored Avenger</span>
+                  </div>
+                  <div class="stat-bar stat-bar--hp">
+                    <span class="stat-bar__label">HP</span>
+                    <div
+                      id="hud-hp-bar"
+                      class="stat-bar__track"
+                      role="progressbar"
+                      aria-label="Hero health"
+                      aria-valuemin="0"
+                      aria-valuemax="140"
+                      aria-valuenow="140"
+                    >
+                      <div id="hud-hp-fill" class="stat-bar__fill"></div>
+                    </div>
+                    <span id="hud-hp-text" class="stat-bar__value">140 / 140</span>
+                  </div>
+                  <div class="stat-bar stat-bar--energy">
+                    <span class="stat-bar__label">EN</span>
+                    <div
+                      id="hud-energy-bar"
+                      class="stat-bar__track"
+                      role="progressbar"
+                      aria-label="Hero energy"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow="55"
+                    >
+                      <div id="hud-energy-fill" class="stat-bar__fill"></div>
+                    </div>
+                    <span id="hud-energy-text" class="stat-bar__value">55 / 100</span>
+                  </div>
+                  <div class="hud-adapt">
+                    <span class="hud-adapt__label">Adaptation</span>
+                    <div id="hud-adapt-pips" class="adapt-pips" role="img" aria-label="0 of 5 Adaptation Points">
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <span id="hud-adapt-perks" class="hud-adapt__perks">+0% ATK · −0% DMG</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="hud-timer" aria-label="Match timer">
+                <div class="hud-timer__meta">
+                  <span id="hud-stage-label">Stage 1 / 5</span>
+                  <div id="hud-stage-dots" class="stage-dots" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+                <div id="hud-timer-value" class="hud-timer__value" aria-live="off">05:00</div>
+                <div class="hud-timer__track" aria-hidden="true"><div id="hud-timer-fill"></div></div>
+              </section>
+
+              <section class="hud-card hud-stage" aria-label="Encounter status">
+                <div class="hud-stage__head">
+                  <div class="hud-stage__titles">
+                    <p id="hud-stage-kicker" class="hud-card__kicker">Encounter 1</p>
+                    <h2 id="hud-encounter-title">Loki</h2>
+                    <p id="hud-encounter-subtitle">God of Mischief</p>
+                  </div>
+                  <div class="hud-stage__buttons">
+                    <button
+                      id="hud-mute"
+                      class="icon-button mute-button"
+                      type="button"
+                      aria-label="Mute audio"
+                      aria-pressed="false"
+                      title="Mute audio (M)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d="M4 9.5h3.2L12 5.4v13.2l-4.8-4.1H4Z" fill="currentColor" />
+                        <path class="icon-sound-on" d="M15.2 8.6a4.7 4.7 0 0 1 0 6.8M17.8 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                        <path class="icon-sound-off" d="m15.5 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                    <button id="hud-pause" class="icon-button" type="button" aria-label="Pause game" title="Pause (Esc / P)">
+                      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+                        <rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <p id="hud-encounter-hint" class="hud-stage__hint">Bait the scepter slash, then punish.</p>
+                <ul id="hud-enemy-list" class="enemy-list" aria-label="Enemies in this encounter"></ul>
+              </section>
+            </div>
+
+            <aside id="ai-panel" class="hud-ai" hidden aria-label="A.R.C. companion model">
+              <header class="hud-ai__head">
+                <div>
+                  <p class="hud-card__kicker">AI companion · local model</p>
+                  <h3 class="hud-ai__title">
+                    <span class="hud-ai__dot" aria-hidden="true"></span>
+                    A.R.C.
+                    <span class="hud-ai__arch" id="ai-arch">12→24→12→5</span>
+                  </h3>
+                </div>
+                <span id="ai-decision-badge" class="decision-badge" data-action="STANDBY">STANDBY</span>
+              </header>
+
+              <div class="hud-ai__shield">
+                <div class="hud-ai__row">
+                  <span>Doom shield</span>
+                  <strong id="ai-shield-state" data-state="shielded">SHIELDED</strong>
+                </div>
+                <div class="hud-ai__vuln">
+                  <div
+                    id="ai-vuln-track"
+                    class="stat-bar__track"
+                    role="progressbar"
+                    aria-label="Shield vulnerability window"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                  >
+                    <div id="ai-vuln-fill" class="stat-bar__fill"></div>
+                  </div>
+                  <span id="ai-vuln-text">Interrupt required</span>
+                </div>
+              </div>
+
+              <div class="hud-ai__status">
+                <div class="hud-ai__energy">
+                  <div class="hud-ai__row">
+                    <span>A.R.C. energy</span>
+                    <strong id="ai-energy-text">100%</strong>
+                  </div>
+                  <div class="stat-bar__track" aria-hidden="true">
+                    <div id="ai-energy-fill" class="stat-bar__fill stat-bar__fill--cyan"></div>
+                  </div>
+                </div>
+                <div class="hud-ai__modes">
+                  <span id="ai-mode-defend" class="mode-chip" hidden>Defend aura</span>
+                  <span id="ai-mode-evade" class="mode-chip" hidden>Evade intercept</span>
+                  <span id="ai-mode-combo" class="mode-chip mode-chip--gold" hidden>Combo armed</span>
+                  <span id="ai-mode-ready" class="mode-chip mode-chip--idle">Analyzing</span>
+                </div>
+              </div>
+
+              <div class="hud-ai__decision">
+                <p id="ai-decision-desc" class="hud-ai__desc">Awaiting the first battlefield read…</p>
+                <ol id="ai-probs" class="ai-probs" aria-label="Model action probabilities"></ol>
+              </div>
+
+              <div id="ai-features" class="hud-ai__features" aria-label="Live model inputs"></div>
+
+              <footer class="hud-ai__foot">
+                <span id="ai-stats">Decisions 0 · Actions 0 · Invalid 0</span>
+                <span id="ai-combo-timer" class="hud-ai__combo" hidden></span>
+              </footer>
+            </aside>
+
+            <p class="hud__controls-hint" aria-hidden="true">
+              <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+              <span><kbd>W</kbd> Jump</span>
+              <span><kbd>J</kbd> Attack</span>
+              <span><kbd>K</kbd> Special</span>
+              <span><kbd>L</kbd> Dodge</span>
+              <span><kbd>S</kbd> Block</span>
+              <span><kbd>Esc</kbd> Pause</span>
+            </p>
+
+            <div id="banner" class="banner" hidden aria-live="polite">
+              <p id="banner-kicker" class="banner__kicker"></p>
+              <h2 id="banner-title" class="banner__title"></h2>
+              <p id="banner-subtitle" class="banner__subtitle"></p>
+              <p id="banner-hint" class="banner__hint"></p>
+            </div>
+
+            <div id="toasts" class="toast-stack" aria-live="polite"></div>
+          </div>
+
+          <!-- =============================== PAUSE =============================== -->
+          <section id="pause-screen" class="screen modal-screen" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <div class="modal-card pause-card">
+              <p class="eyebrow">Match paused</p>
+              <h2 id="pause-title" class="screen-title">Paused</h2>
+              <p id="pause-summary" class="pause__summary"></p>
+              <div class="pause__actions">
+                <button id="resume-game" class="primary-button" type="button">Resume</button>
+                <button id="restart-run" class="secondary-button" type="button">Restart Run</button>
+                <button id="pause-controls" class="secondary-button" type="button">Controls</button>
+                <button id="quit-to-title" class="ghost-button" type="button">Quit to Title</button>
+              </div>
+              <p class="pause__tip">Press <kbd>Esc</kbd> or <kbd>P</kbd> to resume · <kbd>M</kbd> toggles audio</p>
+            </div>
+          </section>
+
+          <!-- =============================== RESULT =============================== -->
+          <section id="result-screen" class="screen result-screen" hidden aria-labelledby="result-title">
+            <div class="result-card">
+              <p id="result-kicker" class="eyebrow">Run complete</p>
+              <h2 id="result-title" class="result__title">Victory</h2>
+              <p id="result-subtitle" class="result__subtitle"></p>
+              <div id="result-stats" class="result-stats"></div>
+              <div id="result-ai-section" class="result-ai" hidden>
+                <h3 class="result-ai__heading">A.R.C. model report</h3>
+                <div id="result-ai" class="result-ai__body"></div>
+              </div>
+              <div class="result__actions">
+                <button id="result-replay" class="start-button" type="button">
+                  <span>Play Again</span>
+                  <svg class="start-button__arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+                    <path d="M5 12h13m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <button id="result-change-hero" class="secondary-button" type="button">Change Hero</button>
+                <button id="result-to-title" class="ghost-button" type="button">Title</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================ CONTROLS MODAL ============================ -->
+          <div id="controls-modal" class="modal-backdrop" hidden>
+            <section
+              class="modal-card controls-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="controls-title"
+              tabindex="-1"
+            >
+              <header class="controls-card__head">
+                <div>
+                  <p class="eyebrow">Field manual</p>
+                  <h2 id="controls-title" class="screen-title">How to Play</h2>
+                </div>
+                <button id="controls-close" class="ghost-button" type="button">Close</button>
+              </header>
+
+              <div class="controls-grid">
+                <section class="controls-block">
+                  <h3>Controls</h3>
+                  <dl class="key-list">
+                    <div><dt><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></dt><dd>Move</dd></div>
+                    <div><dt><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Space</kbd></dt><dd>Jump</dd></div>
+                    <div><dt><kbd>J</kbd></dt><dd>Basic attack — builds energy on hit</dd></div>
+                    <div><dt><kbd>K</kbd></dt><dd>Special attack — costs energy, hits hard</dd></div>
+                    <div><dt><kbd>L</kbd> / <kbd>Shift</kbd></dt><dd>Dodge — brief invulnerability, 6 energy</dd></div>
+                    <div><dt><kbd>S</kbd> / <kbd>↓</kbd></dt><dd>Hold to block frontal attacks</dd></div>
+                    <div><dt><kbd>Esc</kbd> / <kbd>P</kbd></dt><dd>Pause or resume</dd></div>
+                    <div><dt><kbd>M</kbd></dt><dd>Mute / unmute audio</dd></div>
+                  </dl>
+                </section>
+
+                <section class="controls-block">
+                  <h3>The five-minute gauntlet</h3>
+                  <p>
+                    Defeat <strong>Loki</strong>, <strong>Ultron &amp; Drones</strong>,
+                    <strong>Ebony Maw</strong> and <strong>Thanos</strong> alone. Clear each stage to
+                    recover <strong>25% health</strong> and <strong>25 energy</strong>.
+                  </p>
+                  <p>
+                    A single <strong>5:00</strong> timer runs across all five fights. Block or dodge just
+                    before an attack lands to earn <strong>Adaptation Points</strong> (max 5): each point
+                    adds <strong>+5% attack</strong>, <strong>−4% damage taken</strong> and
+                    <strong>+8% energy regeneration</strong>.
+                  </p>
+                  <p class="controls-block__tip">
+                    <strong>Perfect guard:</strong> raise block within 0.24s of impact, or dodge through
+                    an attack with i-frames. Attack recovery can be cancelled by holding block.
+                  </p>
+                </section>
+
+                <section class="controls-block controls-block--doom">
+                  <h3>Doctor Doom &amp; A.R.C.</h3>
+                  <p>
+                    Doom begins behind an impenetrable shield — your attacks only ping off it.
+                    <strong>A.R.C.</strong> joins only for this final fight and reads 12 live
+                    battlefield features every decision. A locally trained
+                    <strong>12 → 24 → 12 → 5 MLP</strong> picks one action by highest probability.
+                  </p>
+                  <ul class="action-list">
+                    <li><strong>INTERRUPT</strong> — A.R.C. shatters the shield for <strong>5.5s</strong>. Strike Doom during this window.</li>
+                    <li><strong>TEAM_COMBO</strong> — arms a 3s window; your next hit on vulnerable Doom deals <strong>+24 bonus damage</strong>.</li>
+                    <li><strong>ATTACK</strong> — suppresses Doom’s wind-up but never damages him.</li>
+                    <li><strong>DEFEND</strong> — halves incoming damage to you for 2.8s.</li>
+                    <li><strong>EVADE</strong> — intercepts enemy projectiles near the team for 0.85s.</li>
+                  </ul>
+                  <p class="controls-block__tip">
+                    If the shield returns, A.R.C. must independently choose INTERRUPT again. Neither
+                    fighter can win alone.
+                  </p>
+                </section>
+              </div>
+
+              <footer class="controls-card__foot">
+                <span>Win: defeat all five villains before the timer hits 00:00.</span>
+                <span>Lose: your hero falls or time expires.</span>
+              </footer>
+            </section>
+          </div>
+
+          <p id="fatal-error" class="fatal-error" role="alert" hidden>
+            <strong>Unable to start the game.</strong>
+            <span data-error-message>Reload the page to try again.</span>
+          </p>
+
+          <noscript>
+            <p class="fatal-error">
+              <strong>JavaScript is required.</strong>
+              <span>Enable JavaScript to play AVENGERS RUSH.</span>
+            </p>
+          </noscript>
+        </div>
+      </main>
+
+      <!-- ============================ TOUCH CONTROLS ============================ -->
+      <div id="touch-controls" class="touch-controls" aria-label="Touch controls" hidden>
+        <div class="touch-group touch-group--move">
+          <button type="button" class="touch-btn" data-touch-action="left" aria-label="Move left">◀</button>
+          <button type="button" class="touch-btn" data-touch-action="right" aria-label="Move right">▶</button>
+          <button type="button" class="touch-btn touch-btn--jump" data-touch-action="jump" aria-label="Jump">▲</button>
+        </div>
+        <div class="touch-group touch-group--actions">
+          <button type="button" class="touch-btn touch-btn--block" data-touch-action="block" aria-label="Hold to block">BLOCK</button>
+          <button type="button" class="touch-btn touch-btn--dodge" data-touch-action="dodge" aria-label="Dodge">DODGE</button>
+          <button type="button" class="touch-btn touch-btn--special" data-touch-action="special" aria-label="Special attack">SPECIAL</button>
+          <button type="button" class="touch-btn touch-btn--attack" data-touch-action="attack" aria-label="Basic attack">ATTACK</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Doctor Doom emblem">
+  <defs>
+    <radialGradient id="ddBg" cx="50%" cy="36%" r="74%">
+      <stop offset="0" stop-color="#1f5134"/>
+      <stop offset="0.6" stop-color="#0c2118"/>
+      <stop offset="1" stop-color="#050a08"/>
+    </radialGradient>
+    <linearGradient id="ddSteel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f2f8f0"/>
+      <stop offset="0.45" stop-color="#9db5a2"/>
+      <stop offset="1" stop-color="#48604f"/>
+    </linearGradient>
+    <linearGradient id="ddGreen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9ffb0"/>
+      <stop offset="0.5" stop-color="#6cff5c"/>
+      <stop offset="1" stop-color="#1e8b3b"/>
+    </linearGradient>
+    <filter id="ddGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#ddBg)" stroke="#6cff5c" stroke-width="6"/>
+  <circle cx="128" cy="128" r="103" fill="none" stroke="#6cff5c" stroke-opacity="0.4" stroke-width="2.5" stroke-dasharray="14 8"/>
+  <path d="M62 188c-14-44-10-92 16-124 14-18 32-28 50-28s36 10 50 28c26 32 30 80 16 124l-30 20H92Z" fill="#143d27" stroke="#081b11" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M96 70c8-10 19-16 32-16s24 6 32 16l12 46-14 24-30 12-30-12-14-24Z" fill="url(#ddSteel)" stroke="#1c3224" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M106 92h44l-6 14h-32Z" fill="#10241a"/>
+  <path d="M111 97h13v5h-13Zm21 0h13v5h-13Z" fill="#c8ff9e" filter="url(#ddGlow)"/>
+  <path d="M128 106v36m-22 4h44m-34 16h24" stroke="#425d4a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M92 166c22 10 50 10 72 0l-12 30h-48Z" fill="#3b5a45" stroke="#0b1f14" stroke-width="4" stroke-linejoin="round"/>
+  <g filter="url(#ddGlow)">
+    <path d="M60 118c-20 12-30 34-26 58m162-58c20 12 30 34 26 58" fill="none" stroke="#6cff5c" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="128" cy="218" r="9" fill="#d9ffb0"/>
+  </g>
+</svg>

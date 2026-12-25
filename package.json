@@ -1,0 +1,23 @@
+{
+  "name": "avengers-rush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AVENGERS RUSH — a browser-based 2D side-scrolling superhero combat game with a locally trained MLP companion.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "ml:generate": "python ml/generate_dataset.py",
+    "ml:train": "python ml/train_model.py",
+    "ml:export": "python ml/export_model.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Iron Man emblem">
+  <defs>
+    <radialGradient id="imBg" cx="50%" cy="38%" r="72%">
+      <stop offset="0" stop-color="#5a1720"/>
+      <stop offset="0.62" stop-color="#220b12"/>
+      <stop offset="1" stop-color="#09060d"/>
+    </radialGradient>
+    <linearGradient id="imGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe29b"/>
+      <stop offset="0.5" stop-color="#f3bd48"/>
+      <stop offset="1" stop-color="#b97b1f"/>
+    </linearGradient>
+    <linearGradient id="imRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6a5f"/>
+      <stop offset="0.55" stop-color="#c92f39"/>
+      <stop offset="1" stop-color="#701622"/>
+    </linearGradient>
+    <filter id="imGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#imBg)" stroke="#f3bd48" stroke-width="6"/>
+  <circle cx="128" cy="128" r="104" fill="none" stroke="#7de9ff" stroke-opacity="0.35" stroke-width="2.5" stroke-dasharray="6 8"/>
+  <g>
+    <path d="M58 108c4-38 32-62 70-62s66 24 70 62c2 17-3 33-11 45l-20-7-12-25c-14-10-40-10-54 0l-12 25-20 7c-8-12-13-28-11-45Z" fill="url(#imRed)" stroke="#3d0d15" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M83 96c10-20 27-30 45-30s35 10 45 30l-11 25-34-9-34 9Z" fill="#8f1d28" stroke="#3d0d15" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M92 106 128 96l36 10-9 64-27 25-27-25Z" fill="url(#imGold)" stroke="#4a2b0b" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M100 120h22v11h-22Zm34 0h22v11h-22Z" fill="#d9fbff" filter="url(#imGlow)"/>
+    <path d="M104 122h14v5h-14Zm34 0h14v5h-14Z" fill="#ffffff"/>
+    <path d="M128 132v34m-19 0h38m-38 15h38" stroke="#855413" stroke-width="5" stroke-linecap="round"/>
+    <path d="M110 166h36l-8 14h-20Z" fill="#1b2630" stroke="#4a2b0b" stroke-width="3"/>
+  </g>
+  <g filter="url(#imGlow)">
+    <circle cx="128" cy="210" r="17" fill="#0f2a3b" stroke="#7de9ff" stroke-width="5"/>
+    <circle cx="128" cy="210" r="8" fill="#f2feff"/>
+    <path d="M128 187v6m0 34v6m-23-23h6m34 0h6" stroke="#7de9ff" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

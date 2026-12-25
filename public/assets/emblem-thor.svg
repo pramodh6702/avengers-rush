@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Thor emblem">
+  <defs>
+    <radialGradient id="thBg" cx="50%" cy="36%" r="74%">
+      <stop offset="0" stop-color="#294d9a"/>
+      <stop offset="0.6" stop-color="#101f49"/>
+      <stop offset="1" stop-color="#070b1b"/>
+    </radialGradient>
+    <linearGradient id="thSteel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.45" stop-color="#aebdd6"/>
+      <stop offset="1" stop-color="#5d6b86"/>
+    </linearGradient>
+    <linearGradient id="thGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe7a3"/>
+      <stop offset="1" stop-color="#d99426"/>
+    </linearGradient>
+    <filter id="thGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#thBg)" stroke="#9bdcff" stroke-width="6"/>
+  <circle cx="128" cy="128" r="103" fill="none" stroke="#ffd166" stroke-opacity="0.4" stroke-width="2.5"/>
+  <g filter="url(#thGlow)" fill="none" stroke="#9bdcff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 58 82 78l-13 12 26 20" stroke-width="6"/>
+    <path d="M198 52 177 76l14 10-25 24" stroke-width="6"/>
+  </g>
+  <g transform="rotate(-16 128 128)">
+    <rect x="110" y="112" width="36" height="112" rx="10" fill="url(#thGold)" stroke="#4a2d0a" stroke-width="4"/>
+    <path d="M110 146h36m-36 18h36m-36 18h36m-36 18h36" stroke="#7a5115" stroke-width="4" opacity="0.75"/>
+    <rect x="100" y="214" width="56" height="20" rx="7" fill="url(#thGold)" stroke="#4a2d0a" stroke-width="4"/>
+    <rect x="56" y="42" width="144" height="82" rx="20" fill="url(#thSteel)" stroke="#263248" stroke-width="6"/>
+    <rect x="56" y="42" width="32" height="82" rx="14" fill="#d7e2f2" stroke="#263248" stroke-width="4"/>
+    <rect x="168" y="42" width="32" height="82" rx="14" fill="#7f8ea8" stroke="#263248" stroke-width="4"/>
+    <path d="M100 66h56v34h-56Z" fill="#17243b" stroke="#263248" stroke-width="4"/>
+    <path d="m112 74 14 12-14 12m32-24-14 12 14 12" fill="none" stroke="#9bdcff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g fill="#ffe7a3">
+    <path d="m48 202 10-24 8 14 12-8-8 24-10-12Z" filter="url(#thGlow)"/>
+    <path d="m196 196-8-22-9 13-12-7 8 22 10-11Z" filter="url(#thGlow)"/>
+  </g>
+</svg>
