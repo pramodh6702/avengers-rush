@@ -9,5 +9,6 @@ ml/dataset/*.joblib
 test-results/
 playwright-report/
 blob-report/
+tmp_*
 .DS_Store
 Thumbs.db

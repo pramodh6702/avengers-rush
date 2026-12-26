@@ -144,6 +144,7 @@ export class App {
     const ids = [
       'app', 'game-canvas', 'boot-screen', 'boot-message', 'boot-retry', 'boot-error-detail',
       'title-screen', 'model-status', 'title-mute', 'start-game', 'open-controls',
+      'instructions-screen', 'instructions-back',
       'select-screen', 'select-back', 'hero-grid', 'select-summary', 'begin-run',
       'hud', 'hud-mute', 'hud-pause', 'pause-screen', 'pause-summary', 'resume-game',
       'restart-run', 'pause-controls', 'quit-to-title',
