@@ -51,6 +51,11 @@ export const DEFEND_DURATION = 2.8;
 export const EVADE_DURATION = 0.85;
 export const PLAYER_NEAR_DISTANCE = 190;
 
+/** Companion runtime tuning shared with the HUD and feature extraction. */
+export const AI_INITIAL_ENERGY = 0.7;
+export const AI_ENERGY_REGEN_PER_SECOND = 0.08;
+export const AI_RETRY_DELAY_SECONDS = 0.2;
+
 /**
  * Estimate the urgency of enemy projectiles heading toward the player or the
  * companion. Returns 0 when nothing is on course to hit within 0.75 seconds.

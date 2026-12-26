@@ -143,5 +143,99 @@ describe('GameLoop', () => {
     expect(() => new GameLoop({ maxFrameDelta: -1 })).toThrow(RangeError);
     expect(() => new GameLoop({ requestFrame: null })).toThrow(TypeError);
     expect(() => new GameLoop({ cancelFrame: null })).toThrow(TypeError);
+    expect(() => new GameLoop({ onError: 'nope' })).toThrow(TypeError);
+  });
+
+  it('stays scheduled and keeps simulating after an update throws', () => {
+    const scheduler = createRafScheduler();
+    const calls = [];
+    const onError = vi.fn();
+    let throwNext = true;
+    const loop = new GameLoop({
+      update: () => {
+        calls.push('update');
+        if (throwNext) {
+          throwNext = false;
+          throw new Error('simulated update fault');
+        }
+      },
+      render: () => calls.push('render'),
+      requestFrame: scheduler.request,
+      cancelFrame: scheduler.cancel,
+      onError,
+    });
+
+    loop.start();
+    scheduler.frame(0);
+    expect(scheduler.pending).toBe(1);
+
+    expect(() => scheduler.frame(50)).not.toThrow();
+    expect(loop.isRunning).toBe(true);
+    expect(scheduler.pending).toBe(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][1]).toBe('update');
+    expect(onError.mock.calls[0][0].message).toBe('simulated update fault');
+    // 0.05s at 1/60 step = three update slices; the two after the fault ran.
+    expect(calls.filter((entry) => entry === 'update')).toHaveLength(3);
+    expect(calls.filter((entry) => entry === 'render')).toHaveLength(2);
+
+    scheduler.frame(50 + 1000 / 60);
+    expect(loop.isRunning).toBe(true);
+    expect(scheduler.pending).toBe(1);
+    expect(calls.filter((entry) => entry === 'update')).toHaveLength(4);
+  });
+
+  it('stays scheduled after render throws and survives a throwing error callback', () => {
+    const scheduler = createRafScheduler();
+    const onError = vi.fn(() => {
+      throw new Error('error reporter failed');
+    });
+    let renderCalls = 0;
+    const loop = new GameLoop({
+      update: () => {},
+      render: () => {
+        renderCalls += 1;
+        if (renderCalls === 1) throw new Error('simulated render fault');
+      },
+      requestFrame: scheduler.request,
+      cancelFrame: scheduler.cancel,
+      onError,
+    });
+
+    loop.start();
+    expect(() => scheduler.frame(0)).not.toThrow();
+    expect(loop.isRunning).toBe(true);
+    expect(scheduler.pending).toBe(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][1]).toBe('render');
+
+    scheduler.frame(20);
+    expect(loop.isRunning).toBe(true);
+    expect(renderCalls).toBe(2);
+    expect(scheduler.pending).toBe(1);
+  });
+
+  it('stops cleanly when scheduling the next frame fails', () => {
+    const scheduler = createRafScheduler();
+    const onError = vi.fn();
+    let requests = 0;
+    const loop = new GameLoop({
+      update: () => {},
+      render: () => {},
+      requestFrame: (callback) => {
+        requests += 1;
+        if (requests > 1) throw new Error('scheduler unavailable');
+        return scheduler.request(callback);
+      },
+      cancelFrame: scheduler.cancel,
+      onError,
+    });
+
+    loop.start();
+    expect(() => scheduler.frame(0)).not.toThrow();
+    expect(loop.isRunning).toBe(false);
+    expect(scheduler.pending).toBe(0);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][1]).toBe('schedule');
   });
 });

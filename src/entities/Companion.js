@@ -1,5 +1,6 @@
 import { clamp, lerp } from '../utils/math.js';
 import { ARENA_LEFT, ARENA_RIGHT, FLOOR_Y, VIEW_HEIGHT } from '../core/constants.js';
+import { AI_INITIAL_ENERGY } from '../ai/features.js';
 
 /**
  * A.R.C. (Autonomous Response Construct): the original AI companion that joins
@@ -24,10 +25,17 @@ export class Companion {
     this.actionTimer = 0;
     this.actionDuration = 0;
     this.lastAction = null;
+    this.energy = AI_INITIAL_ENERGY;
+    this.ready = true;
   }
 
   get centerY() {
     return this.y;
+  }
+
+  /** Normalized 0..1 companion energy, synced by AIController. */
+  isReady() {
+    return Boolean(this.ready);
   }
 
   get bounds() {

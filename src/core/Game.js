@@ -34,13 +34,16 @@ export class Game {
     model = null,
     input = new Input(),
     events = new EventEmitter(),
-    rng = createRng(0x51f15e),
+    rng = null,
+    rngSeed = 0x51f15e,
     startAtEncounter = 0,
   } = {}) {
     this.model = model;
     this.input = input;
     this.events = events;
-    this.rng = rng;
+    this.rngSeed = rngSeed;
+    this.ownsRng = rng === null;
+    this.rng = this.ownsRng ? createRng(rngSeed) : rng;
     this.startAtEncounter = startAtEncounter;
 
     this.state = 'idle';
@@ -110,6 +113,12 @@ export class Game {
   }
 
   startRun(characterId, { startAt = this.startAtEncounter } = {}) {
+    // Drop any held/pressed input from the previous session so a fresh run
+    // always starts from a clean control state.
+    this.input.setActive(false);
+    if (this.ownsRng) this.rng = createRng(this.rngSeed);
+    this.ai?.destroy?.();
+
     this.selectedCharacter = getCharacter(characterId);
     this.player = new Player(this.selectedCharacter);
     this.enemies = [];
@@ -197,6 +206,7 @@ export class Game {
     if (this.state === 'playing' || this.state === 'paused') {
       this.emit('run:abandoned', { character: this.selectedCharacter });
     }
+    this.ai?.destroy?.();
     this.transitioning = false;
     this.enemies = [];
     this.projectiles = [];

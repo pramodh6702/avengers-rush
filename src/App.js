@@ -133,6 +133,10 @@ export class App {
     this.loop = new GameLoop({
       update: (step) => this.update(step),
       render: (frame) => this.render(frame),
+      onError: (error, phase) => {
+        // Keep the browser loop alive; surface the fault for diagnosis.
+        console.error(`[AVENGERS RUSH] frame ${phase} error`, error);
+      },
     });
     this.loop.start();
   }
@@ -487,65 +491,16 @@ export class App {
     };
 
     on('run:started', () => {
+      this.closeControls({ restoreFocus: false, silent: true });
       this.hud.resetRun();
+      this.presentation.clear();
+      this.particles.clear();
+      this.releaseTouchButtons();
       this.renderer.resetCamera();
       this.lastTimerWhole = MATCH_DURATION;
       this.warned30 = false;
       this.warned10 = false;
       this.syncOverlays();
-    });
-
-    on('ai:decision', ({ action, reason, confidence }) => {
-      // Handle AI companion decisions during Doctor Doom encounter
-      const game = this.game;
-      if (!game || !game.currentEncounter?.isDoom) return;
-
-      const doom = game.enemies.find((enemy) => enemy.kind === 'doctor-doom');
-      if (!doom) return;
-
-      // INTERRUPT: AI breaks Doom's shield, opening vulnerability window
-      if (action === 'INTERRUPT') {
-        const result = doom.breakShield('ai');
-        if (result) {
-          this.hud.toast('A.R.C. interrupted Doom\'s attack!', { tone: 'success', duration: 1800 });
-          // Doom is now vulnerable - player can deal damage
-          const aiSection = this.el['result-ai-section'];
-          if (aiSection) {
-            const actionEl = aiSection.querySelector('.ai-action');
-            if (actionEl) actionEl.textContent = 'Shield broken - vulnerable';
-          }
-        }
-      }
-
-      // TEAM_COMBO: AI coordinates with player for enhanced attack
-      else if (action === 'TEAM_COMBO') {
-        this.hud.toast('A.R.C. initiates team combo!', { tone: 'info', duration: 2100 });
-        const aiSection = this.el['result-ai-section'];
-        if (aiSection) {
-          const actionEl = aiSection.querySelector('.ai-action');
-          if (actionEl) actionEl.textContent = 'Team combo ready';
-        }
-      }
-
-      // DEFEND: AI defends player when under threat
-      else if (action === 'DEFEND') {
-        this.hud.toast('A.R.C. defending!', { tone: 'defend', duration: 1500 });
-      }
-
-      // EVADE: AI evades when player is in danger
-      else if (action === 'EVADE') {
-        this.hud.toast('A.R.C. evading!', { tone: 'warning', duration: 1500 });
-      }
-
-      // ATTACK: AI attacks when safe (supplements player damage)
-      else if (action === 'ATTACK') {
-        // AI attack supplements player damage when Doom is vulnerable
-        const aiSection = this.el['result-ai-section'];
-        if (aiSection) {
-          const actionEl = aiSection.querySelector('.ai-action');
-          if (actionEl) actionEl.textContent = 'AI attacking';
-        }
-      }
     });
 
     on('encounter:spawned', ({ encounter, enemies }) => {
@@ -852,6 +807,11 @@ export class App {
 
     this.game.startRun(character.id, { startAt });
     this.renderer.resetCamera();
+    // If a previous runtime fault ever stopped the frame loop, starting a run
+    // must revive it so the fresh session is interactive immediately.
+    if (this.loop && !this.loop.isRunning && !this.destroyed) {
+      this.loop.start();
+    }
 
     const changed = this.screenState.set(SCREENS.GAME);
     if (!changed) {

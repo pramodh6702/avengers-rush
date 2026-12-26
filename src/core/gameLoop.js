@@ -27,11 +27,15 @@ export class GameLoop {
     maxFrameDelta = MAX_FRAME_DELTA_SECONDS,
     requestFrame = defaultRequestFrame,
     cancelFrame = defaultCancelFrame,
+    onError = null,
   } = {}) {
     if (typeof update !== 'function') throw new TypeError('GameLoop update must be a function');
     if (typeof render !== 'function') throw new TypeError('GameLoop render must be a function');
     if (typeof requestFrame !== 'function') throw new TypeError('requestFrame must be a function');
     if (typeof cancelFrame !== 'function') throw new TypeError('cancelFrame must be a function');
+    if (onError !== null && typeof onError !== 'function') {
+      throw new TypeError('GameLoop onError must be a function or null');
+    }
     if (!Number.isFinite(step) || step <= 0) throw new RangeError('step must be a positive number');
     if (!Number.isFinite(maxFrameDelta) || maxFrameDelta <= 0) {
       throw new RangeError('maxFrameDelta must be a positive number');
@@ -44,6 +48,7 @@ export class GameLoop {
     this.maxSubSteps = Math.max(1, Math.ceil(maxFrameDelta / step));
     this.requestFrame = requestFrame;
     this.cancelFrame = cancelFrame;
+    this.onError = onError;
 
     this.running = false;
     this.frameId = null;
@@ -83,6 +88,22 @@ export class GameLoop {
     this.accumulator = 0;
   }
 
+  /**
+   * Report a per-frame failure without letting it kill the scheduling loop.
+   * A failing onError callback never escapes into requestAnimationFrame.
+   */
+  reportError(error, phase) {
+    try {
+      if (this.onError) {
+        this.onError(error, phase);
+        return;
+      }
+      console.error(`[GameLoop] ${phase} failed`, error);
+    } catch {
+      // Error reporting must never break the frame loop.
+    }
+  }
+
   tick(timestamp) {
     if (!this.running) return;
     this.frameId = null;
@@ -102,9 +123,15 @@ export class GameLoop {
 
     let steps = 0;
     while (this.running && this.accumulator >= this.step && steps < this.maxSubSteps) {
-      this.update(this.step);
+      // Always consume the time slice before calling update so a thrown frame
+      // cannot leave the accumulator stuck or skip scheduling the next frame.
       this.accumulator -= this.step;
       steps += 1;
+      try {
+        this.update(this.step);
+      } catch (error) {
+        this.reportError(error, 'update');
+      }
     }
 
     if (!this.running) return;
@@ -114,11 +141,22 @@ export class GameLoop {
     }
 
     const alpha = Math.min(1, Math.max(0, this.accumulator / this.step));
-    this.render({ delta, elapsed: this.elapsed, alpha });
+    try {
+      this.render({ delta, elapsed: this.elapsed, alpha });
+    } catch (error) {
+      this.reportError(error, 'render');
+    }
 
-    // render() may have stopped or restarted the loop; only schedule if needed.
+    // update()/render() may have stopped or restarted the loop; only schedule
+    // when still running and no frame is already pending.
     if (this.running && this.frameId === null) {
-      this.frameId = this.requestFrame(this.tick);
+      try {
+        this.frameId = this.requestFrame(this.tick);
+      } catch (error) {
+        this.running = false;
+        this.frameId = null;
+        this.reportError(error, 'schedule');
+      }
     }
   }
 }
