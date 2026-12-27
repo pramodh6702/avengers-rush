@@ -2863,6 +2863,101 @@ body[data-touch='true'] .hud__controls-hint {
   }
 }
 
+/* ========================= INTRODUCTION SCREEN ========================= */
+.intro-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.intro-card {
+  background: rgba(4, 7, 13, 0.95);
+  border: 3px solid var(--hero-accent, #ffd166);
+  border-radius: 16px;
+  padding: 24px;
+  width: min(92vw, 700px);
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 0 40px rgba(255, 209, 102, 0.25);
+}
+.intro-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.intro-content {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+.intro-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.intro-portrait__img {
+  border: 4px solid var(--hero-accent, #ffd166);
+  border-radius: 50%;
+  box-shadow: 0 0 20px var(--hero-glow, #ffffff);
+}
+.intro-portrait__name {
+  text-align: center;
+}
+.intro-portrait__name strong {
+  display: block;
+  font-size: 24px;
+  color: #ffffff;
+  margin-bottom: 4px;
+}
+.intro-char__alias {
+  color: var(--hero-accent, #ffd166);
+  font-size: 16px;
+}
+.intro-story p {
+  margin: 0 0 14px 0;
+  line-height: 1.6;
+  color: #e8eef7;
+}
+.intro-story__bg {
+  font-size: 17px;
+}
+.intro-story__threat {
+  font-size: 16px;
+  color: #ffd166;
+  font-weight: 600;
+}
+.intro-story__dialogue {
+  font-size: 18px;
+  font-style: italic;
+  color: #7de9ff;
+  border-left: 4px solid var(--hero-accent, #ffd166);
+  padding-left: 16px;
+  margin-top: 20px;
+}
+.intro-card__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+#intro-skip {
+  margin-right: auto;
+}
+
+/* Intro screen responsive */
+@media (max-width: 640px) {
+  .intro-content {
+    grid-template-columns: 1fr;
+  }
+  .intro-card {
+    width: min(95vw, 560px);
+    padding: 16px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

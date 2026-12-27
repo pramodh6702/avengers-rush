@@ -177,6 +177,42 @@
           </section>
 
           <!-- ================================ HUD ================================ -->
+
+          <!-- ============================= INTRODUCTION ============================= -->
+          <section id="intro-screen" class="screen intro-screen" hidden aria-labelledby="intro-title">
+            <div class="intro-card">
+              <header class="intro-card__head">
+                <div>
+                  <p class="eyebrow">Encounter Intro</p>
+                  <h2 id="intro-title" class="screen-title">Character Introduction</h2>
+                </div>
+                <button id="intro-skip" class="ghost-button" type="button">Skip Introduction</button>
+              </header>
+
+              <div class="intro-content">
+                <div class="intro-portrait">
+                  <img id="intro-portrait-img" class="intro-portrait__img" src="" alt="" width="120" height="120" />
+                  <div class="intro-portrait__name">
+                    <strong id="intro-char-name"></strong>
+                    <span id="intro-char-alias" class="intro-char__alias"></span>
+                  </div>
+                </div>
+
+                <div class="intro-story">
+                  <p id="intro-story-bg" class="intro-story__bg"></p>
+                  <p id="intro-story-threat" class="intro-story__threat"></p>
+                  <p id="intro-dialogue" class="intro-story__dialogue"></p>
+                </div>
+              </div>
+
+              <footer class="intro-card__foot">
+                <button id="intro-continue" class="primary-button" type="button" disabled>
+                  <span>Continue to Battle</span>
+                </button>
+              </footer>
+            </div>
+          </section>
+
           <div id="hud" class="hud" hidden>
             <div class="hud__top">
               <section class="hud-card hud-hero" aria-label="Hero status">

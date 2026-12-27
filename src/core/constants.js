@@ -22,3 +22,9 @@ export const HIT_INVULNERABILITY = 0.48;
 export const MAX_ENERGY = 100;
 
 export const ENCOUNTER_COUNT = 5;
+
+export const STAGE_TRANSITION_SECONDS = 2.5;
+export const STAGE_CLEAR_HEAL_FRACTION = 1.0;
+export const STAGE_CLEAR_ENERGY_BONUS = 25;
+export const REGENERATION_DURATION = 1.2;
+export const MAX_STEP_DT = 0.05;

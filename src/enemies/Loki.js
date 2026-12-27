@@ -54,6 +54,30 @@ export class Loki extends Enemy {
       return;
     }
 
+    // Illusion attack: creates a phantom slash that confuses the player
+    if (this.blinkCooldown <= 0 && dist <= 220 && context.rng() < 0.25) {
+      this.blinkCooldown = 5;
+      this.beginAttack(
+        {
+          name: 'illusion_slash',
+          telegraph: 'slash',
+          windup: 0.25,
+          active: 0.1,
+          recover: 0.4,
+          cooldown: 0.7,
+          damage: 10,
+          knockback: 200,
+          hitstun: 0.18,
+          hitbox: { type: 'front', range: 140, height: 100, offsetX: 66, offsetY: 55 },
+          onStart: (ctx, _attack, enemy) => {
+            ctx.onEnemyEvent?.('enemy:cast', { enemy, style: 'loki-illusion' });
+          },
+        },
+        context,
+      );
+      return;
+    }
+
     if (dist <= 185 && !(this.lastAttackName === 'slash' && context.rng() < 0.38)) {
       this.beginAttack(
         {

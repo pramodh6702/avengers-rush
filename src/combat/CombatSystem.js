@@ -29,6 +29,78 @@ export class CombatSystem {
       this.resolveEnemyProjectiles(world);
     }
 
+    // Floating obstacles (Ebony Maw debris) damage on contact
+    if (world.player?.alive && world.player.invulnTimer <= 0 && !world.player.isDodgeInvulnerable() && !world.player.hurtInvuln) {
+      const playerBounds = world.player.getBounds?.() ?? world.player.bounds;
+      for (const enemy of world.enemies) {
+        if (!enemy.obstacles) continue;
+        for (let i = enemy.obstacles.length - 1; i >= 0; i -= 1) {
+          const obs = enemy.obstacles[i];
+          const obsBounds = {
+            x: obs.x - obs.radius,
+            y: obs.y - obs.radius,
+            w: obs.radius * 2,
+            h: obs.radius * 2,
+          };
+          if (!rectsOverlap(playerBounds, obsBounds)) continue;
+          const comesFromFront = obs.x < world.player.x ? world.player.facing === -1 : world.player.facing === 1;
+          if (comesFromFront && world.player.isBlocking()) {
+            world.player.gainEnergy(3);
+            obs.life = 0;
+            continue;
+          }
+          const damage = this.applyPlayerDamage(world.player, obs.damage, {
+            knockback: obs.knockback,
+            hitstun: 0.2,
+            sourceX: obs.x,
+            sourceName: 'floating debris',
+            blocked: false,
+            ai: world.ai,
+          });
+          this.emit('player:damaged', {
+            player: world.player,
+            damage,
+            hp: world.player.hp,
+            blocked: false,
+            sourceName: 'floating debris',
+            x: world.player.x,
+            y: world.player.centerY,
+          });
+          obs.life = 0;
+        }
+      }
+
+      // Doom Field: passive aura damage while near vulnerable Doom
+      const doom = world.enemies.find((e) => e.kind === 'doctor-doom' && e.alive && e.doomFieldActive);
+      if (doom) {
+        const dist = Math.abs(doom.x - world.player.x);
+        if (dist <= 200 && world.player.invulnTimer <= 0 && !world.player.isDodgeInvulnerable() && !world.player.hurtInvuln) {
+          const comesFromFront = doom.x < world.player.x ? world.player.facing === -1 : world.player.facing === 1;
+          if (comesFromFront && world.player.isBlocking()) {
+            world.player.gainEnergy(2);
+          } else {
+            const damage = this.applyPlayerDamage(world.player, 4, {
+              knockback: 200,
+              hitstun: 0.15,
+              sourceX: doom.x,
+              sourceName: 'doom field',
+              blocked: false,
+              ai: world.ai,
+            });
+            this.emit('player:damaged', {
+              player: world.player,
+              damage,
+              hp: world.player.hp,
+              blocked: false,
+              sourceName: 'doom field',
+              x: world.player.x,
+              y: world.player.centerY,
+            });
+          }
+        }
+      }
+    }
+
     const { projectiles } = world;
     for (let i = projectiles.length - 1; i >= 0; i -= 1) {
       if (!projectiles[i].alive) projectiles.splice(i, 1);

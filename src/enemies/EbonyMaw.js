@@ -21,6 +21,7 @@ export class EbonyMaw extends Enemy {
     });
     this.teleportCooldown = 0;
     this.attackIndex = 0;
+    this.obstacles = [];
   }
 
   idleUpdate(dt, context) {
@@ -29,6 +30,15 @@ export class EbonyMaw extends Enemy {
     const dx = player.x - this.x;
     const dist = Math.abs(dx);
     this.facePlayer(player);
+
+    // Update floating obstacles
+    for (let i = this.obstacles.length - 1; i >= 0; i -= 1) {
+      const obs = this.obstacles[i];
+      obs.life -= dt;
+      if (obs.life <= 0) {
+        this.obstacles.splice(i, 1);
+      }
+    }
 
     if (dist < 190) {
       const away = dx >= 0 ? -1 : 1;
@@ -62,6 +72,35 @@ export class EbonyMaw extends Enemy {
             if (targetX < minX || targetX > maxX) targetX = ctx.player.x + (enemy.x >= ctx.player.x ? 390 : -390);
             enemy.x = Math.min(maxX, Math.max(minX, targetX));
             ctx.onEnemyEvent?.('enemy:blink', { enemy, color: '#b58cff' });
+          },
+        },
+        context,
+      );
+      return;
+    }
+
+    // Floating obstacles: lingering telekinetic debris that damages on contact
+    if (this.obstacles.length < 2 && this.cooldown <= 0 && context.rng() < 0.3) {
+      this.beginAttack(
+        {
+          name: 'floating_debris',
+          telegraph: 'orb',
+          windup: 0.5,
+          active: 0.05,
+          recover: 0.4,
+          cooldown: 1.0,
+          onActive: (ctx, _attack, enemy) => {
+            const obsX = ctx.player.x + (Math.random() - 0.5) * 200;
+            const obsY = FLOOR_Y - 80 + Math.random() * 120;
+            this.obstacles.push({
+              x: obsX,
+              y: obsY,
+              life: 6,
+              radius: 24,
+              damage: 8,
+              knockback: 240,
+            });
+            ctx.onEnemyEvent?.('enemy:cast', { enemy, style: 'maw-debris' });
           },
         },
         context,

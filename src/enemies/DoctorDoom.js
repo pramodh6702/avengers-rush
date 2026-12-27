@@ -27,6 +27,8 @@ export class DoctorDoom extends Enemy {
     this.restoredCount = 0;
     this.attackPattern = 0;
     this.shieldFlash = 0;
+    this.doomFieldTimer = 0;
+    this.doomFieldActive = false;
   }
 
   get vulnerable() {
@@ -36,6 +38,18 @@ export class DoctorDoom extends Enemy {
   update(dt, context) {
     if (!this.alive) return;
     this.shieldFlash = Math.max(0, this.shieldFlash - dt);
+
+    // Doom Field: damaging aura while shield is down
+    if (this.vulnerable && !this.doomFieldActive) {
+      this.doomFieldActive = true;
+      this.doomFieldTimer = 3;
+    }
+    if (this.doomFieldActive) {
+      this.doomFieldTimer = Math.max(0, this.doomFieldTimer - dt);
+      if (this.doomFieldTimer <= 0) {
+        this.doomFieldActive = false;
+      }
+    }
 
     if (this.vulnerabilityTimer > 0) {
       this.vulnerabilityTimer = Math.max(0, this.vulnerabilityTimer - dt);
@@ -69,6 +83,8 @@ export class DoctorDoom extends Enemy {
     this.vulnerabilityTimer = this.vulnerabilityDuration;
     this.breakCount += 1;
     this.stagger(0.85, { force: true });
+    this.doomFieldActive = false;
+    this.doomFieldTimer = 0;
     this.lastShieldBreakSource = source;
     return true;
   }
@@ -96,6 +112,29 @@ export class DoctorDoom extends Enemy {
 
     if (pick === 'slam' && dist > 200) pick = 'plasma';
     if (pick === 'beam' && dist < 140) pick = 'slam';
+
+    // Doom Field pulse: short-range energy burst while vulnerable
+    if (this.doomFieldActive && dist <= 260 && this.cooldown <= 0) {
+      this.beginAttack(
+        {
+          name: 'doom_field_pulse',
+          telegraph: 'slam',
+          windup: 0.5,
+          active: 0.1,
+          recover: 0.6,
+          cooldown: 1.0,
+          damage: 16,
+          knockback: 380,
+          hitstun: 0.28,
+          hitbox: { type: 'front', range: 260, height: 160, offsetX: 0, offsetY: 80 },
+          onActive: (ctx, _attack, enemy) => {
+            ctx.onEnemyEvent?.('enemy:slam', { enemy, x: enemy.x, color: '#6cff5c' });
+          },
+        },
+        context,
+      );
+      return;
+    }
 
     if (pick === 'plasma') {
       this.beginAttack(

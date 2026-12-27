@@ -1,6 +1,11 @@
 import {
   FLOOR_Y,
   MATCH_DURATION,
+  STAGE_TRANSITION_SECONDS,
+  STAGE_CLEAR_HEAL_FRACTION,
+  STAGE_CLEAR_ENERGY_BONUS,
+  REGENERATION_DURATION,
+  MAX_STEP_DT,
 } from './constants.js';
 import { Input } from './Input.js';
 import { getCharacter } from '../characters/index.js';
@@ -11,6 +16,7 @@ import { AdaptationSystem } from '../systems/AdaptationSystem.js';
 import { CombatSystem } from '../combat/CombatSystem.js';
 import { Projectile } from '../combat/Projectile.js';
 import { AIController } from '../ai/AIController.js';
+import { AchievementSystem } from '../systems/AchievementSystem.js';
 import { EventEmitter } from '../utils/EventEmitter.js';
 import { clamp, createRng } from '../utils/math.js';
 
@@ -18,11 +24,6 @@ const IDLE_INPUT = Object.freeze({
   isDown: () => false,
   wasPressed: () => false,
 });
-
-const STAGE_TRANSITION_SECONDS = 1.9;
-const STAGE_CLEAR_HEAL_FRACTION = 0.25;
-const STAGE_CLEAR_ENERGY_BONUS = 25;
-const MAX_STEP_DT = 0.05;
 
 /**
  * Headless game orchestrator. It owns the match state, actors and systems and
@@ -57,6 +58,7 @@ export class Game {
     this.adaptation = null;
     this.encounterManager = null;
     this.combat = null;
+    this.achievements = null;
 
     this.timer = MATCH_DURATION;
     this.elapsed = 0;
@@ -137,6 +139,7 @@ export class Game {
     this.adaptation = new AdaptationSystem({ events: this.events });
     this.encounterManager = new EncounterManager({ events: this.events });
     this.combat = new CombatSystem({ events: this.events, adaptation: this.adaptation });
+    this.achievements = new AchievementSystem({ events: this.events });
 
     this.setState('playing');
     this.emit('run:started', { character: this.selectedCharacter });
@@ -172,6 +175,9 @@ export class Game {
     this.transitionTimer = 0;
     this.player.resetForStage({ x: 380 });
     this.player.facing = 1;
+    // Extended invulnerability at encounter start so the villain cannot
+    // attack before the battle officially begins (Feature 1/6).
+    this.player.invulnTimer = Math.max(this.player.invulnTimer, 1.5);
 
     this.emit('encounter:spawned', {
       index,
@@ -319,18 +325,41 @@ export class Game {
     this.projectiles = [];
     this.encounterManager.markCleared();
 
+    // Track cleared encounter for achievements (Feature 5)
+    if (this.achievements) {
+      this.achievements.incrementStat('clearedEncounters', encounter.id);
+    }
+
     if (encounter.isDoom) {
+      if (this.achievements) {
+        this.achievements.incrementStat('doomDefeated');
+        this.achievements.incrementStat('victories');
+      }
       this.endRun(true, 'doom-defeated');
       return;
     }
 
-    const healed = this.player.heal(Math.round(this.player.maxHp * STAGE_CLEAR_HEAL_FRACTION));
+    // Full health regeneration between encounters (Feature 1)
+    const healed = this.player.heal(this.player.maxHp - this.player.hp);
     this.player.gainEnergy(STAGE_CLEAR_ENERGY_BONUS);
     this.emit('encounter:recovery', {
       healed,
       energy: STAGE_CLEAR_ENERGY_BONUS,
       encounter,
+      fullRegeneration: true,
     });
+
+    // Reset temporary combat states for the next battle
+    this.player.attack = null;
+    this.player.blocking = false;
+    this.player.blockTimer = 0;
+    this.player.dodgeElapsed = -1;
+    this.player.dodgeCooldown = 0;
+    this.player.stunTimer = 0;
+    this.player.hurtInvuln = 0;
+    this.player.invulnTimer = REGENERATION_DURATION;
+    this.player.basicBuffer = 0;
+    this.player.specialBuffer = 0;
 
     this.transitioning = true;
     this.transitionTimer = STAGE_TRANSITION_SECONDS;
@@ -339,7 +368,14 @@ export class Game {
       nextIndex: this.nextEncounterIndex,
       nextEncounter: ENCOUNTERS[this.nextEncounterIndex] ?? null,
       delay: STAGE_TRANSITION_SECONDS,
+      regenerationDuration: REGENERATION_DURATION,
     });
+  }
+
+  /** Called by App after a villain intro completes to proceed with the transition. */
+  proceedWithTransition() {
+    if (!this.transitioning) return;
+    // Transition timer will handle starting the next encounter on the next tick.
   }
 
   endRun(victory, reason) {

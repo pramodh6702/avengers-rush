@@ -142,25 +142,52 @@ export class Presentation {
     }
   }
 
-  onRecovery({ healed, energy, encounter }) {
+  onRecovery({ healed, energy, encounter, fullRegeneration = false }) {
     const player = this.game.player;
     if (!player) return;
-    this.particles.ring(player.x, player.y - 58, { radius: 16, endRadius: 100, color: '#59e37b', width: 5, life: 0.7 });
-    this.particles.burst(player.x, player.y - 66, {
-      count: 18, colors: ['#59e37b', '#b7ff7a', '#ffffff'], speed: [60, 230], size: [2, 5], life: [0.4, 0.9], glow: true,
-    });
-    if (healed > 0) this.particles.text(player.x, player.y - 132, `+${healed} HP`, { color: '#8dffa8', size: 24, life: 1.1 });
-    this.particles.text(player.x, player.y - 102, `+${energy} ENERGY`, { color: '#ffd166', size: 20, life: 1.1, vy: -62 });
+    if (fullRegeneration) {
+      // Full regeneration visuals (Feature 1)
+      this.particles.ring(player.x, player.y - 58, {
+        radius: 20, endRadius: 140, color: '#59e37b', width: 8, life: 1.2,
+      });
+      this.particles.burst(player.x, player.y - 66, {
+        count: 32, colors: ['#59e37b', '#b7ff7a', '#8dffa8', '#ffffff'],
+        speed: [100, 400], size: [3, 7], life: [0.6, 1.2], glow: true,
+      });
+      this.particles.text(player.x, player.y - 140, 'FULL REGENERATION', {
+        color: '#59e37b', size: 32, life: 1.5, vy: -50,
+      });
+      this.particles.text(player.x, player.y - 100, `+${healed} HP`, {
+        color: '#8dffa8', size: 28, life: 1.2, vy: -40,
+      });
+      this.particles.text(player.x, player.y - 64, `+${energy} ENERGY`, {
+        color: '#ffd166', size: 22, life: 1.1, vy: -62,
+      });
+      this.toast('Hero restored to full health', { tone: 'success', duration: 2500 });
+    } else {
+      this.particles.ring(player.x, player.y - 58, { radius: 16, endRadius: 100, color: '#59e37b', width: 5, life: 0.7 });
+      this.particles.burst(player.x, player.y - 66, {
+        count: 18, colors: ['#59e37b', '#b7ff7a', '#ffffff'], speed: [60, 230], size: [2, 5], life: [0.4, 0.9], glow: true,
+      });
+      if (healed > 0) this.particles.text(player.x, player.y - 132, `+${healed} HP`, { color: '#8dffa8', size: 24, life: 1.1 });
+      this.particles.text(player.x, player.y - 102, `+${energy} ENERGY`, { color: '#ffd166', size: 20, life: 1.1, vy: -62 });
+    }
     void encounter;
   }
 
-  onStageTransition({ nextEncounter }) {
+  onStageTransition({ nextEncounter, regenerationDuration = 0 }) {
     this.audio.play('stageClear');
     const player = this.game.player;
     if (player) {
       this.particles.burst(player.x, player.y - 64, {
-        count: 28, colors: ['#ffd166', '#ffffff', '#7de9ff'], speed: [100, 380], size: [2, 6], life: [0.5, 1.0], glow: true, gravity: 260,
+        count: 28, colors: ['#ffd166', '#ffffff', '#7de9ff', '#59e37b'],
+        speed: [100, 380], size: [2, 6], life: [0.5, 1.0], glow: true, gravity: 260,
       });
+      if (regenerationDuration > 0) {
+        this.particles.text(player.x, player.y - 120, 'PREPARING FOR NEXT BATTLE', {
+          color: '#ffd166', size: 24, life: regenerationDuration, vy: -30,
+        });
+      }
     }
     void nextEncounter;
   }
@@ -188,6 +215,20 @@ export class Presentation {
             this.particles.burst(px, py, {
               count: 14,
               colors: ['#7de9ff', '#ffffff'],
+              speed: [120, 420],
+              angle: facing > 0 ? [-0.5, 0.5] : [Math.PI - 0.5, Math.PI + 0.5],
+              glow: true,
+            });
+          });
+        } else if (characterId === 'captain-america') {
+          this.schedule(startup * 0.85, () => {
+            if (this.game.player?.attack?.id !== attackId) return;
+            const px = this.game.player.x + facing * 46;
+            const py = this.game.player.y - 78;
+            this.particles.ring(px, py, { radius: 10, endRadius: 90, color: '#e8f2ff', width: 6, life: 0.36 });
+            this.particles.burst(px, py, {
+              count: 14,
+              colors: ['#e8f2ff', '#ef3f3f'],
               speed: [120, 420],
               angle: facing > 0 ? [-0.5, 0.5] : [Math.PI - 0.5, Math.PI + 0.5],
               glow: true,
@@ -229,32 +270,119 @@ export class Presentation {
   emitSpecialImpact(characterId, facing, spec) {
     const player = this.game.player;
     if (!player) return;
+    const attackName = spec.name ?? '';
     if (characterId === 'thor') {
-      this.audio.play('thunder');
-      const cx = player.x + facing * (spec.offsetX ?? 112);
-      const groundY = FLOOR_Y;
-      for (let i = 0; i < 3; i += 1) {
-        const startX = cx + (i - 1) * 38 + (Math.random() - 0.5) * 24;
-        this.particles.lightning(startX, 40, cx + (i - 1) * 24, groundY - 6, {
-          color: i === 1 ? '#ffffff' : '#9bdcff', width: i === 1 ? 8 : 5, life: 0.28, jaggedness: 32,
+      if (attackName === 'Thunder Strike') {
+        this.audio.play('thunder');
+        const cx = player.x + facing * (spec.offsetX ?? 112);
+        const groundY = FLOOR_Y;
+        for (let i = 0; i < 3; i += 1) {
+          const startX = cx + (i - 1) * 38 + (Math.random() - 0.5) * 24;
+          this.particles.lightning(startX, 40, cx + (i - 1) * 24, groundY - 6, {
+            color: i === 1 ? '#ffffff' : '#9bdcff', width: i === 1 ? 8 : 5, life: 0.28, jaggedness: 32,
+          });
+        }
+        this.particles.ring(cx, groundY, { radius: 18, endRadius: 180, color: '#9bdcff', width: 8, life: 0.48 });
+        this.particles.ring(cx, groundY, { radius: 8, endRadius: 120, color: '#ffffff', width: 4, life: 0.34, delay: 0.05 });
+        this.particles.burst(cx, groundY - 70, {
+          count: 26, colors: ['#9bdcff', '#ffffff', '#fff2a8'], speed: [160, 560], angle: [-Math.PI * 0.85, -Math.PI * 0.15], glow: true, size: [2, 5], life: [0.3, 0.7],
         });
+        this.renderer.shake(9, 0.3);
+      } else if (attackName === 'Lightning Storm') {
+        this.audio.play('thunder');
+        const cx = player.x + facing * (spec.offsetX ?? 0);
+        const groundY = FLOOR_Y;
+        for (let i = 0; i < 5; i += 1) {
+          const strikeX = cx + (i - 2) * 80 + (Math.random() - 0.5) * 40;
+          this.particles.lightning(strikeX, 40, strikeX, groundY - 6, {
+            color: '#9bdcff', width: 6, life: 0.3, jaggedness: 32,
+          });
+        }
+        this.particles.ring(cx, groundY, { radius: 20, endRadius: 320, color: '#9bdcff', width: 10, life: 0.6 });
+        this.particles.burst(cx, groundY - 60, {
+          count: 40, colors: ['#9bdcff', '#ffffff', '#fff2a8'], speed: [200, 700], size: [3, 8], life: [0.4, 0.9], glow: true,
+        });
+        this.renderer.shake(12, 0.4);
+      } else if (attackName === 'Hammer Throw') {
+        this.audio.play('playerSpecial');
+        const cx = player.x + facing * (spec.offsetX ?? 80);
+        const cy = player.y - (spec.offsetY ?? 60);
+        this.particles.ring(cx, cy, { radius: 12, endRadius: 100, color: '#ffd166', width: 6, life: 0.3 });
+        this.particles.burst(cx, cy, {
+          count: 20, colors: ['#ffd166', '#ffffff', '#9bdcff'], speed: [150, 500], size: [2, 6], life: [0.3, 0.7], glow: true,
+        });
+        this.renderer.shake(6, 0.2);
       }
-      this.particles.ring(cx, groundY, { radius: 18, endRadius: 180, color: '#9bdcff', width: 8, life: 0.48 });
-      this.particles.ring(cx, groundY, { radius: 8, endRadius: 120, color: '#ffffff', width: 4, life: 0.34, delay: 0.05 });
-      this.particles.burst(cx, groundY - 70, {
-        count: 26, colors: ['#9bdcff', '#ffffff', '#fff2a8'], speed: [160, 560], angle: [-Math.PI * 0.85, -Math.PI * 0.15], glow: true, size: [2, 5], life: [0.3, 0.7],
-      });
-      this.renderer.shake(9, 0.3);
     } else if (characterId === 'hulk') {
-      this.audio.play('gammaClap');
-      const cx = player.x + facing * (spec.offsetX ?? 0) * 0.4;
-      const cy = player.y - (spec.offsetY ?? 80);
-      this.particles.ring(cx, cy + 20, { radius: 24, endRadius: 230, color: '#b7ff7a', width: 11, life: 0.5 });
-      this.particles.ring(cx, cy + 20, { radius: 12, endRadius: 150, color: '#ffffff', width: 5, life: 0.35, delay: 0.04 });
-      this.particles.burst(cx, cy, {
-        count: 32, colors: ['#b7ff7a', '#54bd53', '#ffffff', '#e6ffd0'], speed: [180, 620], size: [3, 7], life: [0.35, 0.8], glow: true,
-      });
-      this.renderer.shake(11, 0.34);
+      if (attackName === 'Thunderclap') {
+        this.audio.play('gammaClap');
+        const cx = player.x + facing * (spec.offsetX ?? 0) * 0.4;
+        const cy = player.y - (spec.offsetY ?? 80);
+        this.particles.ring(cx, cy + 20, { radius: 24, endRadius: 230, color: '#b7ff7a', width: 11, life: 0.5 });
+        this.particles.ring(cx, cy + 20, { radius: 12, endRadius: 150, color: '#ffffff', width: 5, life: 0.35, delay: 0.04 });
+        this.particles.burst(cx, cy, {
+          count: 32, colors: ['#b7ff7a', '#54bd53', '#ffffff', '#e6ffd0'], speed: [180, 620], size: [3, 7], life: [0.35, 0.8], glow: true,
+        });
+        this.renderer.shake(11, 0.34);
+      } else if (attackName === 'Heavy Punch') {
+        this.audio.play('heavyHit');
+        const cx = player.x + facing * (spec.offsetX ?? 70);
+        const cy = player.y - (spec.offsetY ?? 75);
+        this.particles.ring(cx, cy, { radius: 16, endRadius: 140, color: '#b7ff7a', width: 12, life: 0.4 });
+        this.particles.burst(cx, cy, {
+          count: 24, colors: ['#b7ff7a', '#54bd53', '#ffffff'], speed: [160, 580], size: [3, 7], life: [0.35, 0.8], glow: true,
+        });
+        this.renderer.shake(10, 0.3);
+      } else if (attackName === 'Hulk Ultimate') {
+        this.audio.play('gammaClap');
+        const cx = player.x + facing * (spec.offsetX ?? 0);
+        const cy = player.y - (spec.offsetY ?? 85);
+        this.particles.ring(cx, cy, { radius: 28, endRadius: 340, color: '#b7ff7a', width: 14, life: 0.7 });
+        this.particles.burst(cx, cy, {
+          count: 48, colors: ['#b7ff7a', '#54bd53', '#ffffff', '#e6ffd0'], speed: [220, 750], size: [4, 9], life: [0.45, 1.0], glow: true,
+        });
+        this.renderer.shake(14, 0.45);
+      }
+    } else if (characterId === 'captain-america') {
+      if (attackName === 'Shield Bash') {
+        this.audio.play('shieldThrow');
+        const cx = player.x + facing * (spec.offsetX ?? 55);
+        const cy = player.y - (spec.offsetY ?? 60);
+        this.particles.ring(cx, cy, { radius: 14, endRadius: 120, color: '#e8f2ff', width: 8, life: 0.35 });
+        this.particles.burst(cx, cy, {
+          count: 20, colors: ['#e8f2ff', '#ef3f3f', '#ffffff'], speed: [140, 520], size: [3, 7], life: [0.35, 0.8], glow: true,
+        });
+        this.renderer.shake(8, 0.25);
+      } else if (attackName === 'Shield Ultimate') {
+        this.audio.play('shieldThrow');
+        const cx = player.x + facing * (spec.offsetX ?? 0);
+        const cy = player.y - (spec.offsetY ?? 70);
+        this.particles.ring(cx, cy, { radius: 20, endRadius: 280, color: '#ef3f3f', width: 10, life: 0.55 });
+        this.particles.burst(cx, cy, {
+          count: 36, colors: ['#ef3f3f', '#e8f2ff', '#ffffff'], speed: [180, 650], size: [3, 8], life: [0.4, 0.9], glow: true,
+        });
+        this.renderer.shake(11, 0.35);
+      }
+    } else if (characterId === 'iron-man') {
+      if (attackName === 'Missile Barrage') {
+        this.audio.play('playerSpecial');
+        const px = player.x + facing * 46;
+        const py = player.y - 78;
+        this.particles.ring(px, py, { radius: 10, endRadius: 100, color: '#ff6b6b', width: 6, life: 0.4 });
+        this.particles.burst(px, py, {
+          count: 20, colors: ['#ff6b6b', '#ff9ff3', '#ffffff'], speed: [140, 480], size: [3, 7], life: [0.35, 0.8], glow: true,
+        });
+        this.renderer.shake(6, 0.2);
+      } else if (attackName === 'Aerial Attack') {
+        this.audio.play('playerSpecial');
+        const cx = player.x + facing * (spec.offsetX ?? 60);
+        const cy = player.y - (spec.offsetY ?? 70);
+        this.particles.ring(cx, cy, { radius: 16, endRadius: 130, color: '#7de9ff', width: 10, life: 0.4 });
+        this.particles.burst(cx, cy, {
+          count: 24, colors: ['#7de9ff', '#ffffff', '#ffc94a'], speed: [160, 560], size: [3, 8], life: [0.35, 0.85], glow: true,
+        });
+        this.renderer.shake(9, 0.3);
+      }
     }
   }
 
@@ -265,8 +393,17 @@ export class Presentation {
       ? ['#7de9ff', '#ffffff']
       : projectile.style === 'shield'
         ? ['#ef3f3f', '#ffffff', '#e8f2ff']
-        : ['#7de9ff', '#ffffff'];
-    this.audio.play(projectile.style === 'unibeam' ? 'unibeam' : projectile.style === 'shield' ? 'shieldThrow' : 'repulsor');
+        : projectile.style === 'missile'
+          ? ['#ff6b6b', '#ff9ff3']
+          : projectile.style === 'mjolnir'
+            ? ['#ffd166', '#ffffff']
+            : ['#7de9ff', '#ffffff'];
+    const sound = projectile.style === 'unibeam' ? 'unibeam'
+      : projectile.style === 'shield' ? 'shieldThrow'
+      : projectile.style === 'missile' ? 'playerSpecial'
+      : projectile.style === 'mjolnir' ? 'playerSpecial'
+      : 'repulsor';
+    this.audio.play(sound);
     this.particles.burst(x, y, {
       count: isSpecial ? 18 : 7,
       colors,
@@ -277,7 +414,7 @@ export class Presentation {
       glow: true,
       gravity: 60,
     });
-    if (isSpecial) this.renderer.shake(projectile.style === 'unibeam' ? 6 : 3, 0.2);
+    if (isSpecial) this.renderer.shake(projectile.style === 'unibeam' ? 6 : projectile.style === 'missile' ? 5 : projectile.style === 'mjolnir' ? 5 : 3, 0.2);
     void characterId;
   }
 

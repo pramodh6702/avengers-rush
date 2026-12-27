@@ -16,6 +16,41 @@ export class Thanos extends Enemy {
       initialCooldown: 1.5,
     });
     this.patternIndex = 0;
+    this.defensiveStance = false;
+    this.defensiveTimer = 0;
+  }
+
+  takeDamage(amount, context = {}) {
+    if (!this.alive) return { applied: 0, killed: false, blocked: false };
+    // Defensive stance reduces damage
+    if (this.defensiveStance) {
+      amount = Math.floor(amount * 0.6);
+      this.defensiveTimer = Math.max(this.defensiveTimer, 0.5);
+    }
+    return super.takeDamage(amount, context);
+  }
+
+  idleUpdate(dt, context) {
+    // Enter defensive stance periodically
+    if (!this.defensiveStance && this.cooldown <= 0 && context.rng() < 0.15) {
+      this.defensiveStance = true;
+      this.defensiveTimer = 4;
+      this.speed = this.speed * 0.6;
+    }
+    if (this.defensiveStance) {
+      this.defensiveTimer = Math.max(0, this.defensiveTimer - dt);
+      if (this.defensiveTimer <= 0) {
+        this.defensiveStance = false;
+        this.speed = 168;
+      }
+    }
+    const player = context.player;
+    if (player) {
+      this.facePlayer(player);
+      this.moveToward(player, dt, this.preferredRange, this.speed);
+    }
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    if (this.cooldown <= 0 && this.state === 'idle') this.chooseAttack(context);
   }
 
   chooseAttack(context) {
@@ -27,6 +62,9 @@ export class Thanos extends Enemy {
     if (pick === 'slam' && dist > 240) pick = 'shockwave';
     if (pick === 'charge' && dist < 190) pick = 'slam';
     if (pick === 'charge' && dist > 790) pick = 'shockwave';
+
+    // Defensive stance: only slam, no charging
+    if (this.defensiveStance && pick === 'charge') pick = 'slam';
 
     if (pick === 'slam') {
       this.beginAttack(

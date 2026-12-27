@@ -50,6 +50,8 @@ export class Player extends Entity {
     this.attackCooldown = 0;
     this.basicBuffer = 0;
     this.specialBuffer = 0;
+    this.special2Buffer = 0;
+    this.special3Buffer = 0;
     this.lastAttackActivityClock = -99;
     this.dodgeElapsed = -1;
     this.dodgeDirection = 1;
@@ -242,6 +244,8 @@ export class Player extends Entity {
     this.noEnergyNoticeCooldown = Math.max(0, this.noEnergyNoticeCooldown - dt);
     this.basicBuffer = Math.max(0, this.basicBuffer - dt);
     this.specialBuffer = Math.max(0, this.specialBuffer - dt);
+    this.special2Buffer = Math.max(0, this.special2Buffer - dt);
+    this.special3Buffer = Math.max(0, this.special3Buffer - dt);
 
     if (!this.alive) return;
 
@@ -284,6 +288,8 @@ export class Player extends Entity {
 
     if (input.wasPressed('attack')) this.basicBuffer = INPUT_BUFFER_TIME;
     if (input.wasPressed('special')) this.specialBuffer = INPUT_BUFFER_TIME;
+    if (input.wasPressed('special2')) this.special2Buffer = INPUT_BUFFER_TIME;
+    if (input.wasPressed('special3')) this.special3Buffer = INPUT_BUFFER_TIME;
 
     // Advance any ongoing attack before deciding whether a buffered action starts.
     this.advanceAttackAnimation(dt, context);
@@ -314,6 +320,38 @@ export class Player extends Entity {
         } else {
           this.specialBuffer = 0;
           this.notifyNoEnergy(context);
+        }
+      }
+    }
+
+    if (this.special2Buffer > 0 && !this.blocking) {
+      if (canStartAttack) {
+        const spec = this.character.specialAttacks?.[0];
+        if (spec) {
+          if (this.energy >= spec.energyCost) {
+            this.startAttack(spec, true, context);
+            this.special2Buffer = 0;
+            this.basicBuffer = 0;
+          } else {
+            this.special2Buffer = 0;
+            this.notifyNoEnergy(context);
+          }
+        }
+      }
+    }
+
+    if (this.special3Buffer > 0 && !this.blocking) {
+      if (canStartAttack) {
+        const spec = this.character.specialAttacks?.[1];
+        if (spec) {
+          if (this.energy >= spec.energyCost) {
+            this.startAttack(spec, true, context);
+            this.special3Buffer = 0;
+            this.basicBuffer = 0;
+          } else {
+            this.special3Buffer = 0;
+            this.notifyNoEnergy(context);
+          }
         }
       }
     }

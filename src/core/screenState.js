@@ -2,6 +2,7 @@ export const SCREENS = Object.freeze({
   LOADING: 'loading',
   TITLE: 'title',
   SELECT: 'select',
+  INTRODUCTION: 'introduction',
   GAME: 'game',
   INSTRUCTIONS: 'instructions',
   RESULT: 'result',

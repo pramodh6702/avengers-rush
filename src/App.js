@@ -19,6 +19,7 @@ import { renderResultView } from './ui/resultView.js';
 import { EventEmitter } from './utils/EventEmitter.js';
 import { clamp } from './utils/math.js';
 import { formatTime } from './utils/ui.js';
+import { getHeroIntro, getVillainIntro } from './story/intros.js';
 
 const HERO_STORAGE_KEY = 'avengers-rush-hero';
 const BOOT_MIN_MS = 260;
@@ -113,6 +114,9 @@ export class App {
     this.lastTimerWhole = MATCH_DURATION;
     this.warned30 = false;
     this.warned10 = false;
+    this.introQueue = [];
+    this.currentIntro = null;
+    this.introSkipRequested = false;
 
     this.heroCards = new Map();
     this.buildHeroCards();
@@ -150,6 +154,8 @@ export class App {
       'title-screen', 'model-status', 'title-mute', 'start-game', 'open-controls',
       'instructions-screen', 'instructions-back',
       'select-screen', 'select-back', 'hero-grid', 'select-summary', 'begin-run',
+      'intro-screen', 'intro-title', 'intro-skip', 'intro-continue', 'intro-portrait-img',
+      'intro-char-name', 'intro-char-alias', 'intro-story-bg', 'intro-story-threat', 'intro-dialogue',
       'hud', 'hud-mute', 'hud-pause', 'pause-screen', 'pause-summary', 'resume-game',
       'restart-run', 'pause-controls', 'quit-to-title',
       'result-screen', 'result-kicker', 'result-title', 'result-subtitle', 'result-stats',
@@ -457,6 +463,8 @@ export class App {
       this.returnToTitle();
     });
     click('begin-run', () => this.startRunSafe(this.selectedHero));
+    click('intro-skip', () => this.skipIntro());
+    click('intro-continue', () => this.continueIntro());
     click('resume-game', () => this.resumeGame());
     click('restart-run', () => this.startRunSafe(this.selectedHero));
     click('pause-controls', () => this.openControls());
@@ -503,6 +511,12 @@ export class App {
       this.syncOverlays();
     });
 
+    on('player:attack', (payload) => {
+      if (payload.isSpecial && this.game.achievements) {
+        this.game.achievements.incrementStat('specialAttacksUsed');
+      }
+      this.presentation.onPlayerAttack(payload);
+    });
     on('encounter:spawned', ({ encounter, enemies }) => {
       this.hud.setRoster(enemies);
       const isDoom = Boolean(encounter?.isDoom);
@@ -520,16 +534,27 @@ export class App {
       });
     });
 
-    on('stage:transition', ({ nextEncounter, delay: transitionDelay }) => {
+    on('stage:transition', ({ nextEncounter, delay: transitionDelay, regenerationDuration }) => {
       const seconds = Number(transitionDelay) || 1.9;
       this.hud.showBanner({
         kicker: 'Encounter cleared',
         title: 'Stage clear',
-        subtitle: '+25% health restored · +25 energy',
+        subtitle: regenerationDuration ? 'Full health restored · +25 energy' : '+25% health restored · +25 energy',
         hint: nextEncounter ? `Next: ${nextEncounter.title} — ${nextEncounter.subtitle}` : '',
         tone: 'clear',
         duration: Math.max(900, seconds * 1000 - 90),
       });
+
+      // Show villain intro before next encounter (Feature 2)
+      if (nextEncounter && !nextEncounter.isDoom) {
+        const villainIntro = getVillainIntro(nextEncounter.id);
+        this.introQueue.unshift({ type: 'villain', data: villainIntro, encounterIndex: nextEncounter.number - 1 });
+        // Pause the game transition while intro shows
+        if (this.screenState.current === SCREENS.GAME) {
+          this.screenState.set(SCREENS.INTRODUCTION);
+          this.showCurrentIntro();
+        }
+      }
     });
 
     on('run:ended', (result) => this.handleRunEnded(result));
@@ -673,6 +698,7 @@ export class App {
     el['title-screen'].hidden = screen !== SCREENS.TITLE;
     el['select-screen'].hidden = screen !== SCREENS.SELECT;
     el['instructions-screen'].hidden = screen !== SCREENS.INSTRUCTIONS;
+    el['intro-screen'].hidden = screen !== SCREENS.INTRODUCTION;
     el['hud'].hidden = screen !== SCREENS.GAME;
     el['result-screen'].hidden = screen !== SCREENS.RESULT;
     const paused = screen === SCREENS.GAME && this.game.state === 'paused';
@@ -694,6 +720,12 @@ export class App {
       this.selectHero(this.selectedHero, { focus: true, silent: true });
       this.audio.setTheme('title');
       this.ensureMusic('title');
+      return;
+    }
+
+    if (next === SCREENS.INTRODUCTION) {
+      this.blurFocus();
+      this.showCurrentIntro();
       return;
     }
 
@@ -805,7 +837,30 @@ export class App {
     this.selectedHero = character.id;
     persistHero(character.id);
 
-    this.game.startRun(character.id, { startAt });
+    // Build introduction queue: hero intro first, then villain intros before each encounter (Feature 2)
+    this.introQueue = [];
+    this.introQueue.push({ type: 'hero', data: getHeroIntro(character.id) });
+    for (let i = startAt; i < ENCOUNTER_COUNT; i += 1) {
+      const encounter = ENCOUNTERS[i];
+      this.introQueue.push({ type: 'villain', data: getVillainIntro(encounter.id), encounterIndex: i });
+    }
+    this.currentIntro = null;
+    this.introSkipRequested = false;
+    this.pendingStartAt = startAt;
+
+    // Show hero introduction first; game starts after intro completes
+    this.screenState.set(SCREENS.INTRODUCTION);
+    this.showCurrentIntro();
+
+    return true;
+  }
+
+  /** Called when the hero/villain intro is complete; starts the actual game run. */
+  beginGameRun() {
+    const startAt = this.pendingStartAt ?? 0;
+    this.pendingStartAt = null;
+
+    this.game.startRun(this.selectedHero, { startAt });
     this.renderer.resetCamera();
     // If a previous runtime fault ever stopped the frame loop, starting a run
     // must revive it so the fresh session is interactive immediately.
@@ -822,6 +877,73 @@ export class App {
     this.ensureMusic();
     this.hud.update(this.game);
     return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Introduction screens (Feature 2)
+  // ---------------------------------------------------------------------------
+  showCurrentIntro() {
+    const intro = this.introQueue[0];
+    if (!intro) {
+      // No more intros; if we're mid-run, continue the transition; otherwise start the game
+      if (this.game.state === 'playing' || this.game.state === 'paused') {
+        // Continue the pending transition to the next encounter
+        this.game.proceedWithTransition();
+        this.screenState.set(SCREENS.GAME);
+        this.hud.update(this.game);
+      } else {
+        this.beginGameRun();
+      }
+      return;
+    }
+    // If this is a villain intro but the game hasn't started yet (first encounter),
+    // skip to game start; the villain intro will show during the first transition.
+    if (!this.game.player && intro.type === 'villain') {
+      this.beginGameRun();
+      return;
+    }
+    this.currentIntro = intro;
+    this.introSkipRequested = false;
+
+    const el = this.el;
+    const isHero = intro.type === 'hero';
+    const data = intro.data;
+
+    // Populate intro screen
+    this.setText(el['intro-title'], isHero ? 'Hero Introduction' : 'Villain Introduction');
+    this.setText(el['intro-char-name'], data.name);
+    this.setText(el['intro-char-alias'], data.title || data.alias || '');
+    el['intro-portrait-img'].src = data.emblem || '';
+    el['intro-portrait-img'].alt = data.name;
+    this.setText(el['intro-story-bg'], data.background);
+    this.setText(el['intro-story-threat'], data.threat);
+    this.setText(el['intro-dialogue'], data.dialogue);
+
+    // Disable continue briefly, then enable (so player reads at least a moment)
+    const continueBtn = el['intro-continue'];
+    continueBtn.disabled = true;
+    continueBtn.textContent = 'Continue to Battle';
+    setTimeout(() => {
+      continueBtn.disabled = false;
+    }, 1500);
+
+    this.focusElement(el['intro-skip']);
+  }
+
+  skipIntro() {
+    this.introSkipRequested = true;
+    this.advanceIntro();
+  }
+
+  continueIntro() {
+    this.advanceIntro();
+  }
+
+  advanceIntro() {
+    this.introQueue.shift();
+    const el = this.el;
+    el['intro-continue'].disabled = true;
+    this.showCurrentIntro();
   }
 
   pauseFromUi() {
