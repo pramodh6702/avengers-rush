@@ -20,6 +20,8 @@ import { EventEmitter } from './utils/EventEmitter.js';
 import { clamp } from './utils/math.js';
 import { formatTime } from './utils/ui.js';
 import { getHeroIntro, getVillainIntro } from './story/intros.js';
+import { ErrorHandler } from './core/errorHandler.js';
+import { ErrorPanel } from './ui/ErrorPanel.js';
 
 const HERO_STORAGE_KEY = 'avengers-rush-hero';
 const BOOT_MIN_MS = 260;
@@ -117,6 +119,15 @@ export class App {
     this.introQueue = [];
     this.currentIntro = null;
     this.introSkipRequested = false;
+
+    // Error detection and recovery system
+    this.errorHandler = new ErrorHandler({ game: this.game });
+    this.errorPanel = new ErrorPanel({ doc: this.doc, errorHandler: this.errorHandler, game: this.game });
+    this.errorHandler.attachGlobalHandlers();
+
+    if (this.errorHandler.devMode) {
+      this.doc.body.dataset.debugMode = '1';
+    }
 
     this.heroCards = new Map();
     this.buildHeroCards();
@@ -638,6 +649,12 @@ export class App {
       // While playing, Input + Game own the pause hotkey; ignoring it here
       // prevents toggling twice for one key press.
     }
+
+    // Toggle developer diagnostic panel with Backtick (`)
+    if (event.code === 'Backquote' && this.errorHandler?.devMode) {
+      event.preventDefault();
+      this.errorPanel?.toggle();
+    }
   };
 
   handleFirstGesture = () => {
@@ -1067,6 +1084,13 @@ export class App {
       this.presentation.update(step);
       this.particles.update(step);
       this.updateTimeWarnings();
+
+      // Automatic error detection and recovery (Feature: Automatic Error Detection)
+      try {
+        this.errorHandler?.recoverAll(this.game);
+      } catch {
+        // Error recovery must never crash the game loop
+      }
     }
   };
 
@@ -1293,6 +1317,8 @@ export class App {
     this.audio.stopMusic();
     this.input.destroy();
     this.renderer.destroy();
+    this.errorHandler?.detachGlobalHandlers();
+    this.errorPanel?.destroy();
     for (const [type, handler] of this.eventBindings) this.events.off(type, handler);
     this.eventBindings.length = 0;
     for (const [target, type, handler, options] of this.domBindings) {
