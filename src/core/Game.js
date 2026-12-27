@@ -360,6 +360,8 @@ export class Game {
     this.player.invulnTimer = REGENERATION_DURATION;
     this.player.basicBuffer = 0;
     this.player.specialBuffer = 0;
+    this.player.special2Buffer = 0;
+    this.player.special3Buffer = 0;
 
     this.transitioning = true;
     this.transitionTimer = STAGE_TRANSITION_SECONDS;

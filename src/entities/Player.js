@@ -150,6 +150,8 @@ export class Player extends Entity {
     this.hurtInvuln = 0;
     this.basicBuffer = 0;
     this.specialBuffer = 0;
+    this.special2Buffer = 0;
+    this.special3Buffer = 0;
     this.invulnTimer = 1.1;
     this.facing = 1;
   }
